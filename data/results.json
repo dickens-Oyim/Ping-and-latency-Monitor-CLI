@@ -1,0 +1,16 @@
+{
+    "197.248.224.217": [
+        {
+            "latency": 6.61,
+            "packet_loss": 0
+        },
+        {
+            "latency": 13.3,
+            "packet_loss": 0
+        },
+        {
+            "latency": 4.29,
+            "packet_loss": 0
+        }
+    ]
+}
