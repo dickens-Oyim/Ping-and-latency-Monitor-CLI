@@ -1,8 +1,26 @@
 import argparse
 from utils.ping_tool import ping_host, get_host_location
 from utils.file_handler import load_results, save_results
-from colorama import Fore, Style
-from tabulate import tabulate
+from rich.console import Console
+from rich.table import Table
+
+
+console = Console()
+
+
+def print_status(title, rows, style="cyan"):
+    table = Table(title=title, title_style=f"bold {style}", header_style=f"bold {style}")
+    table.add_column("Field", style="bold")
+    table.add_column("Value")
+
+    for field, value in rows:
+        table.add_row(field, str(value))
+
+    console.print(table)
+
+
+def format_latency(latency):
+    return "-" if latency is None else f"{latency} ms"
 
 parser = argparse.ArgumentParser(description="Ping & Latency Monitor CLI")
 parser.add_argument("command", choices=["add", "ping", "report", "remove", "list"])
@@ -18,9 +36,16 @@ if args.command == "add":
         results[args.host] = []
         save_results(results)
         location = get_host_location(args.host)
-        print(Fore.RED + f" Host {args.host} added.  Location: {location}" + Style.RESET_ALL)
+        print_status(
+            "Host Added",
+            [
+                ("Host", args.host),
+                ("Location", location),
+            ],
+            "green",
+        )
     else:
-        print(Fore.RED + " Please provide a host with --host" + Style.RESET_ALL)
+        print_status("Missing Host", [("Message", "Please provide a host with --host")], "red")
         
 # PING command - run ping test on a saved host
 elif args.command == "ping":
@@ -28,38 +53,65 @@ elif args.command == "ping":
         res = ping_host(args.host)
         results[args.host].append(res)
         save_results(results)
-        print(Fore.YELLOW + f" Pinged {args.host}: {res['latency']} ms, Packet Loss: {res['packet_loss']}%" + Style.RESET_ALL)
+        print_status(
+            "Ping Result",
+            [
+                ("Host", args.host),
+                ("Latency", format_latency(res["latency"])),
+                ("Packet Loss", f"{res['packet_loss']}%"),
+            ],
+            "yellow",
+        )
     else:
-        print(Fore.RED + " Host not found. Add it first." + Style.RESET_ALL)
+        print_status("Host Not Found", [("Message", "Host not found. Add it first.")], "red")
         
 # REPORT command - show average latency & packet loss for all hosts
 elif args.command == "report":
-    table = []
+    table = Table(title="Ping Report", title_style="bold cyan", header_style="bold cyan")
+    table.add_column("Host")
+    table.add_column("Location")
+    table.add_column("Avg Latency", justify="right")
+    table.add_column("Avg Packet Loss", justify="right")
+
     for host, tests in results.items():
         if tests:
-            avg_latency = sum(t["latency"] for t in tests if t["latency"] is not None) / len(tests)
+            successful_tests = [t for t in tests if t["latency"] is not None]
+            avg_latency = (
+                sum(t["latency"] for t in successful_tests) / len(successful_tests)
+                if successful_tests
+                else None
+            )
             avg_loss = sum(t["packet_loss"] for t in tests) / len(tests)
             location = get_host_location(host)
-            table.append([host, location, f"{avg_latency:.2f} ms", f"{avg_loss:.1f}%"])
+            table.add_row(host, location, format_latency(avg_latency), f"{avg_loss:.1f}%")
         else:
-            table.append([host, "Unknown", "-", "-"])
-    print(Fore.CYAN + tabulate(table, headers=["Host", "Location", "Avg Latency", "Avg Packet Loss"]) + Style.RESET_ALL)
+            table.add_row(host, "Unknown", "-", "-")
+    console.print(table)
     
 # REMOVE command - delete a host from results
 elif args.command == "remove":
     if args.host and args.host in results:
         del results[args.host]
         save_results(results)
-        print(Fore.RED + f" Host {args.host} removed." + Style.RESET_ALL)
+        print_status("Host Removed", [("Host", args.host)], "green")
     else:
-        print(Fore.BLACK + " Host not found." + Style.RESET_ALL)
+        print_status("Host Not Found", [("Message", "Host not found.")], "red")
 
 # LIST command - show all saved hosts with location
 elif args.command == "list":
     if results:
-        print(Fore.CYAN + " Current Hosts:" + Style.RESET_ALL)
-        for host in results.keys():
+        table = Table(title="Current Hosts", title_style="bold cyan", header_style="bold cyan")
+        table.add_column("Host")
+        table.add_column("Location")
+        table.add_column("Latest Latency", justify="right")
+        table.add_column("Packet Loss", justify="right")
+
+        for host, tests in results.items():
             location = get_host_location(host)
-            print(Fore.RED + f" - {host} ({location})" + Style.RESET_ALL)
+            latest_test = tests[-1] if tests else None
+            latest_latency = format_latency(latest_test["latency"]) if latest_test else "-"
+            packet_loss = f"{latest_test['packet_loss']}%" if latest_test else "-"
+            table.add_row(host, location, latest_latency, packet_loss)
+        console.print(table)
     else:
-        print(Fore.YELLOW + " No hosts saved yet." + Style.RESET_ALL)
+        print_status("Current Hosts", [("Message", "No hosts saved yet.")], "yellow")

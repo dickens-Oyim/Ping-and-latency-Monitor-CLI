@@ -1,6 +1,7 @@
 import subprocess
 import requests
 import platform
+import re
 
 def ping_host(address):
     """
@@ -19,30 +20,29 @@ def ping_host(address):
         return {"latency": None, "packet_loss": 100}
 
     latency = None
-    # Look for 'time=' or 'time<' in output (covers all OS formats)
+    # Look for 'time=' or 'time<' in output (covers common OS formats)
     for line in output.splitlines():
-        if "time=" in line or "time<" in line:
-            try:
-                # Extract latency value (remove 'ms' if present)
-                latency_str = line.split("time=")[1].split(" ")[0].replace("ms", "")
-                latency = float(latency_str)
-            except:
-                latency = None
+        match = re.search(r"time[=<]\s*([0-9.]+)\s*ms?", line)
+        if match:
+            latency = float(match.group(1))
+            break
 
     return {"latency": latency, "packet_loss": 0}
 
 
 def get_host_location(ip):
-    ip="197.248.224.217"
     """
     Get the city and country of a host using ipinfo.io API.
     """
     url = f"https://ipinfo.io/{ip}/json"
-    response = requests.get(url)
-    if response.status_code == 200:
-        data = response.json()
-        city = data.get("city", "Unknown")
-        country = data.get("country", "Unknown")
-        return f"{city}, {country}"
-    else:
-        return "Location not found"
+    try:
+        response = requests.get(url, timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            city = data.get("city", "Unknown")
+            country = data.get("country", "Unknown")
+            return f"{city}, {country}"
+    except requests.RequestException:
+        pass
+
+    return "Location not found"

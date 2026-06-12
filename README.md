@@ -30,7 +30,7 @@ Display all saved hosts along with their location information.
 
 ### Generate Reports
 
-View monitoring results in a clean, bordered table format for easy analysis.
+View monitoring results in clean Rich-powered tables for easy analysis.
 
 ### Remove Hosts
 
@@ -111,13 +111,13 @@ pip install -r requirements.txt
 ### Add a Host
 
 ```bash
-python cli.py add google.com
+python cli.py add --host google.com
 ```
 
-### Ping All Saved Hosts
+### Ping a Saved Host
 
 ```bash
-python cli.py ping
+python cli.py ping --host google.com
 ```
 
 ### List Saved Hosts
@@ -135,7 +135,7 @@ python cli.py report
 ### Remove a Host
 
 ```bash
-python cli.py remove google.com
+python cli.py remove --host google.com
 ```
 
 ---
@@ -143,13 +143,14 @@ python cli.py remove google.com
 ## Example Report
 
 ```text
-+----------------+---------------+-------------+-------------+
-| Host           | Location      | Latency(ms) | Packet Loss |
-+----------------+---------------+-------------+-------------+
-| google.com     | United States | 24          | 0%          |
-| github.com     | United States | 35          | 0%          |
-| example.com    | Canada        | 48          | 5%          |
-+----------------+---------------+-------------+-------------+
+                    Ping Report
+┏━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┓
+┃ Host        ┃ Location      ┃ Avg Latency ┃ Avg Packet Loss ┃
+┡━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━┩
+│ google.com  │ United States │     24.00 ms│            0.0% │
+│ github.com  │ United States │     35.00 ms│            0.0% │
+│ example.com │ Canada        │     48.00 ms│            5.0% │
+└─────────────┴───────────────┴─────────────┴─────────────────┘
 ```
 
 ---
@@ -166,11 +167,12 @@ Example:
 
 ```json
 {
-  "google.com": {
-    "location": "United States",
-    "latency": 24,
-    "packet_loss": 0
-  }
+    "google.com": [
+        {
+            "latency": 24,
+            "packet_loss": 0
+        }
+    ]
 }
 ```
 
@@ -184,8 +186,7 @@ Example:
 | `subprocess` | Executes system ping commands.                   |
 | `platform`   | Detects OS type to choose the correct ping flag. |
 | `requests`   | Fetches host location data from ipinfo.io.       |
-| `tabulate`   | Formats monitoring data into clean tables.       |
-| `colorama`   | Adds color and styling to terminal output.       |
+| `rich`       | Formats monitoring data and status messages as styled terminal tables. |
 
 ---
 
